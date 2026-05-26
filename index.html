@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Тренажёр адаптера (MVP)</title>
+<title>Тренажёр адаптера (MVP v2)</title>
 <style>
   * { box-sizing: border-box; }
   body { margin:0; font-family: Arial, sans-serif; background:#111; color:#fff; display:flex; justify-content:center; align-items:center; min-height:100vh; }
@@ -11,13 +11,14 @@
   .screen { display:none; flex-direction:column; align-items:center; text-align:center; gap:18px; padding:20px; }
   .screen.active { display:flex; }
   h1 { margin:0 0 10px; font-size:26px; color:#52b788; }
+  h2 { margin:0; font-size:22px; color:#40916c; }
   p { margin:0; line-height:1.5; font-size:18px; }
-  .btn { padding:14px 20px; border:none; border-radius:10px; background:#2d6a4f; color:#fff; font-size:16px; cursor:pointer; transition:0.2s; width:100%; max-width:280px; }
+  .btn { padding:14px 20px; border:none; border-radius:10px; background:#2d6a4f; color:#fff; font-size:16px; cursor:pointer; transition:0.2s; width:100%; }
   .btn:hover { background:#40916c; transform:scale(1.02); }
   .btn.secondary { background:#444; }
-  .scene-box { background:#0d1f18; padding:18px; border-radius:12px; width:100%; }
+  .scene-box { background:#0d1f18; padding:18px; border-radius:12px; width:100%; min-height:120px; display:flex; align-items:center; justify-content:center; }
   #choices { display:flex; flex-direction:column; gap:10px; width:100%; margin-top:12px; }
-  .highlight { color:#52b788; font-weight:bold; }
+  .feedback-icon { font-size:28px; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -25,89 +26,87 @@
   <!-- Экран 1: Старт -->
   <div id="screen-start" class="screen active">
     <h1>Тренажёр адаптера</h1>
-    <p>Смоделированная ситуация:<br><span class="highlight">Конфликт на групповом занятии</span></p>
+    <p>Ситуация: <span style="color:#52b788;font-weight:bold;">Конфликт на групповом занятии</span></p>
+    <p style="font-size:15px;color:#aaa;">2 шага принятия решений • 3–5 минут</p>
     <button class="btn" onclick="startGame()">Начать сценарий</button>
   </div>
 
   <!-- Экран 2: Ситуация + Выбор -->
   <div id="screen-scenario" class="screen">
-    <div class="scene-box">
-      <p id="scene-text"></p>
-    </div>
+    <div class="scene-box"><p id="scene-text"></p></div>
     <div id="choices"></div>
   </div>
 
-  <!-- Экран 3: Обратная связь -->
+  <!-- Экран 3: Итог и обратная связь -->
   <div id="screen-feedback" class="screen">
-    <h2>Последствия вашего выбора</h2>
+    <h2>Итог сценария</h2>
+    <div class="feedback-icon" id="feedback-icon"></div>
     <p id="feedback-text"></p>
-    <button class="btn" onclick="nextStep()">Продолжить</button>
-  </div>
-
-  <!-- Экран 4: Итог -->
-  <div id="screen-end" class="screen">
-    <h1>Сценарий завершён</h1>
-    <p id="end-text"></p>
     <button class="btn secondary" onclick="location.reload()">Пройти заново</button>
   </div>
 </div>
 
 <script>
-  const scenarios = [
-    {
-      text: "Во время занятия участник громко критикует методику, отвлекая группу. Как вы поступите?",
-      choices: [
-        { text: "Остановить занятие и обсудить его претензии при всех", next: 0 },
-        { text: "Кратко ответить, продолжить занятие, а поговорить наедине после", next: 1 },
-        { text: "Проигнорировать и дать группе закончить упражнение", next: 2 }
-      ]
-    },
-    { feedback: [
-      "🔴 Группа теряет фокус. Конфликт усиливается, другие участники начинают сомневаться в вашем авторитете.",
-      "🟢 Вы сохраняете контроль над процессом. После занятия вы спокойно разбираете ситуацию, участник чувствует уважение.",
-      "🟡 Ситуация не решена. Напряжение сохраняется, участник может повторить поведение на следующем занятии."
-    ]},
-    { endText: "Вы прошли базовый сценарий. Рекомендуем отработать навык «управление групповой динамикой» с тренером." }
-  ];
+const scenario = {
+  start: {
+    text: "Вы проводите групповое занятие. Один из участников громко критикует методику, отвлекая остальных.",
+    choices: [
+      { text: "Остановить занятие и разобрать претензии при всех", next: "conflict_public" },
+      { text: "Кратко ответить, продолжить, а поговорить наедине после", next: "conflict_private" },
+      { text: "Игнорировать и дать группе закончить упражнение", next: "ignore" }
+    ]
+  },
+  conflict_public: {
+    text: "Дискуссия накаляется. Двое участников начинают спорить между собой, группа теряет фокус.",
+    choices: [
+      { text: "Жёстко пресечь дискуссию и вернуть регламент", next: "end_authoritarian" },
+      { text: "Перенаправить энергию группы в конструктивное задание", next: "end_constructive" }
+    ]
+  },
+  conflict_private: {
+    text: "После перерыва участник подходит к вам лично и продолжает возражать.",
+    choices: [
+      { text: "Выслушать, признать его точку зрения и предложить совместное решение", next: "end_empathy" },
+      { text: "Чётко обозначить правила группы и закрыть тему", next: "end_formal" }
+    ]
+  },
+  // Конечные узлы
+  ignore:            { isEnding: true, feedback: "⚠️ Ситуация не разрешена. Напряжение сохраняется и влияет на динамику группы." },
+  end_authoritarian: { isEnding: true, feedback: "🔴 Контроль восстановлен, но доверие группы снижено. Участники могут скрывать проблемы в будущем." },
+  end_constructive:  { isEnding: true, feedback: "🟢 Вы сохранили диалог и направили энергию в работу. Группа сплотилась вокруг задачи." },
+  end_empathy:       { isEnding: true, feedback: "🟢 Индивидуальный подход помог снять напряжение. Участник чувствует уважение и готов сотрудничать." },
+  end_formal:        { isEnding: true, feedback: "🟡 Формальные правила соблюдены, но эмоциональный фон не улучшился. Риск повторения конфликта остаётся." }
+};
 
-  let currentStep = 0;
-  let lastChoice = 0;
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
 
-  function showScreen(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-    document.getElementById(id).classList.add('active');
-  }
+function startGame() { showNode('start'); }
 
-  function startGame() {
-    currentStep = 0;
-    showScenario();
-  }
-
-  function showScenario() {
-    const sc = scenarios[0];
-    document.getElementById('scene-text').textContent = sc.text;
-    const box = document.getElementById('choices');
-    box.innerHTML = '';
-    sc.choices.forEach((ch, i) => {
-      const btn = document.createElement('button');
-      btn.className = 'btn';
-      btn.textContent = ch.text;
-      btn.onclick = () => handleChoice(i);
-      box.appendChild(btn);
-    });
-    showScreen('screen-scenario');
-  }
-
-  function handleChoice(index) {
-    lastChoice = index;
-    document.getElementById('feedback-text').textContent = scenarios[1].feedback[index];
+function showNode(nodeId) {
+  const node = scenario[nodeId];
+  if (node.isEnding) {
+    const icon = node.feedback.includes('🟢') ? '🟢' : node.feedback.includes('🔴') ? '🔴' : '🟡';
+    document.getElementById('feedback-icon').textContent = icon;
+    document.getElementById('feedback-text').textContent = node.feedback;
     showScreen('screen-feedback');
+    return;
   }
 
-  function nextStep() {
-    document.getElementById('end-text').textContent = scenarios[2].endText;
-    showScreen('screen-end');
-  }
+  document.getElementById('scene-text').textContent = node.text;
+  const box = document.getElementById('choices');
+  box.innerHTML = '';
+  node.choices.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    btn.textContent = ch.text;
+    btn.onclick = () => showNode(ch.next);
+    box.appendChild(btn);
+  });
+  showScreen('screen-scenario');
+}
 </script>
 </body>
 </html>
