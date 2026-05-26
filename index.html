@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тренажёр адаптера (MVP)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arial, sans-serif; background:#111; color:#fff; display:flex; justify-content:center; align-items:center; min-height:100vh; }
+  #app { width:100%; max-width:600px; padding:20px; background:#1a2b22; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.5); }
+  .screen { display:none; flex-direction:column; align-items:center; text-align:center; gap:18px; padding:20px; }
+  .screen.active { display:flex; }
+  h1 { margin:0 0 10px; font-size:26px; color:#52b788; }
+  p { margin:0; line-height:1.5; font-size:18px; }
+  .btn { padding:14px 20px; border:none; border-radius:10px; background:#2d6a4f; color:#fff; font-size:16px; cursor:pointer; transition:0.2s; width:100%; max-width:280px; }
+  .btn:hover { background:#40916c; transform:scale(1.02); }
+  .btn.secondary { background:#444; }
+  .scene-box { background:#0d1f18; padding:18px; border-radius:12px; width:100%; }
+  #choices { display:flex; flex-direction:column; gap:10px; width:100%; margin-top:12px; }
+  .highlight { color:#52b788; font-weight:bold; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Экран 1: Старт -->
+  <div id="screen-start" class="screen active">
+    <h1>Тренажёр адаптера</h1>
+    <p>Смоделированная ситуация:<br><span class="highlight">Конфликт на групповом занятии</span></p>
+    <button class="btn" onclick="startGame()">Начать сценарий</button>
+  </div>
+
+  <!-- Экран 2: Ситуация + Выбор -->
+  <div id="screen-scenario" class="screen">
+    <div class="scene-box">
+      <p id="scene-text"></p>
+    </div>
+    <div id="choices"></div>
+  </div>
+
+  <!-- Экран 3: Обратная связь -->
+  <div id="screen-feedback" class="screen">
+    <h2>Последствия вашего выбора</h2>
+    <p id="feedback-text"></p>
+    <button class="btn" onclick="nextStep()">Продолжить</button>
+  </div>
+
+  <!-- Экран 4: Итог -->
+  <div id="screen-end" class="screen">
+    <h1>Сценарий завершён</h1>
+    <p id="end-text"></p>
+    <button class="btn secondary" onclick="location.reload()">Пройти заново</button>
+  </div>
+</div>
+
+<script>
+  const scenarios = [
+    {
+      text: "Во время занятия участник громко критикует методику, отвлекая группу. Как вы поступите?",
+      choices: [
+        { text: "Остановить занятие и обсудить его претензии при всех", next: 0 },
+        { text: "Кратко ответить, продолжить занятие, а поговорить наедине после", next: 1 },
+        { text: "Проигнорировать и дать группе закончить упражнение", next: 2 }
+      ]
+    },
+    { feedback: [
+      "🔴 Группа теряет фокус. Конфликт усиливается, другие участники начинают сомневаться в вашем авторитете.",
+      "🟢 Вы сохраняете контроль над процессом. После занятия вы спокойно разбираете ситуацию, участник чувствует уважение.",
+      "🟡 Ситуация не решена. Напряжение сохраняется, участник может повторить поведение на следующем занятии."
+    ]},
+    { endText: "Вы прошли базовый сценарий. Рекомендуем отработать навык «управление групповой динамикой» с тренером." }
+  ];
+
+  let currentStep = 0;
+  let lastChoice = 0;
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function startGame() {
+    currentStep = 0;
+    showScenario();
+  }
+
+  function showScenario() {
+    const sc = scenarios[0];
+    document.getElementById('scene-text').textContent = sc.text;
+    const box = document.getElementById('choices');
+    box.innerHTML = '';
+    sc.choices.forEach((ch, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn';
+      btn.textContent = ch.text;
+      btn.onclick = () => handleChoice(i);
+      box.appendChild(btn);
+    });
+    showScreen('screen-scenario');
+  }
+
+  function handleChoice(index) {
+    lastChoice = index;
+    document.getElementById('feedback-text').textContent = scenarios[1].feedback[index];
+    showScreen('screen-feedback');
+  }
+
+  function nextStep() {
+    document.getElementById('end-text').textContent = scenarios[2].endText;
+    showScreen('screen-end');
+  }
+</script>
+</body>
+</html>
